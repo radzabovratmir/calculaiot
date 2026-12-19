@@ -39,6 +39,8 @@ select,input{font:inherit;color:var(--tx);background:var(--bg);border:1px solid 
 .hx{min-height:22px;color:var(--mu);font-size:15px;word-break:break-all}
 .big{min-height:44px;font-size:34px;font-weight:700;word-break:break-all}
 .bad{color:var(--er)}
+.double{display:flex;flex-direction:column;align-items:flex-end;line-height:1.15}
+.double .fraction{margin-top:3px;font-size:14px;color:var(--mu)}
 .pad{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}
 .pad button{padding:15px 0;font-size:20px;border:1px solid var(--bd);background:var(--cd);border-radius:10px}
 .pad .op{background:var(--a2);color:var(--ac);font-weight:700}
@@ -71,6 +73,38 @@ const $=id=>document.getElementById(id),P=Math.PI,S=Math.sqrt,sin=Math.sin,cos=M
 rad=x=>x*P/180,deg=x=>x*180/P,ac=x=>Math.acos(Math.max(-1,Math.min(1,x))),
 fmt=x=>(Math.round(x*1e6)/1e6+0).toLocaleString('ru-RU',{maximumFractionDigits:6}),
 dms=x=>{let a=Math.abs(x),d=Math.floor(a),m=Math.floor((a-d)*60),s=Math.round(((a-d)*60-m)*6000)/100;if(s>=60){s-=60;m++}if(m>=60){m-=60;d++}return(x<0?'−':'')+d+'° '+m+'′ '+String(s).replace('.',',')+'″'};
+simpleFraction=x=>{
+ if(!isFinite(x)||Math.abs(x)>1e9)return '';
+ const sign=x<0?'−':'',a=Math.abs(x),whole=Math.floor(a),part=a-whole;
+ if(part<1e-9)return sign+(whole||0);
+ let n0=0,d0=1,n1=1,d1=0,n,d,nMax=100;
+ let z=part;
+ for(let i=0;i<20;i++){const q=Math.floor(z);n=q*n1+n0;d=q*d1+d0;if(d>nMax){n=n1,d=d1;break}n0=n1;d0=d1;n1=n;d1=d;if(Math.abs(n/d-part)<1e-9)break;z=1/(z-q)}
+ if(d>nMax||d<=0)return '';
+ if(whole){n=whole*d+n}
+ if(Math.abs((sign==='−'?-n:n)/d-x)>1e-7)return '';
+ return sign+n+'/'+d;
+},
+trigExact=(x,type)=>{
+ const a=((Math.round(x*1e9)/1e9)%360+360)%360;
+ const table={
+ 0:{s:'0',c:'1',t:'0',q:''},30:{s:'1/2',c:'√3/2',t:'√3/3',q:'√3'},
+ 45:{s:'√2/2',c:'√2/2',t:'1',q:'1'},60:{s:'√3/2',c:'1/2',t:'√3',q:'√3/3'},
+ 90:{s:'1',c:'0',t:'не существует',q:'0'},120:{s:'√3/2',c:'−1/2',t:'−√3',q:'−√3/3'},
+ 135:{s:'√2/2',c:'−√2/2',t:'−1',q:'−1'},150:{s:'1/2',c:'−√3/2',t:'−√3/3',q:'−√3'},
+ 180:{s:'0',c:'−1',t:'0',q:''},210:{s:'−1/2',c:'−√3/2',t:'√3/3',q:'√3'},
+ 225:{s:'−√2/2',c:'−√2/2',t:'1',q:'1'},240:{s:'−√3/2',c:'−1/2',t:'√3',q:'√3/3'},
+ 270:{s:'−1',c:'0',t:'не существует',q:'0'},300:{s:'−√3/2',c:'1/2',t:'−√3',q:'−√3/3'},
+ 315:{s:'−√2/2',c:'√2/2',t:'−1',q:'−1'},330:{s:'−1/2',c:'√3/2',t:'−√3/3',q:'−√3'},
+ 360:{s:'0',c:'1',t:'0',q:''}
+ };
+ return table[a]?.[type]||''
+},
+trigPair=(value,type,angle)=>{
+ const decimal=fmt(value);
+ const exact=trigExact(angle,type);
+ return `<span class="double"><span>${decimal}</span>${exact?`<span class="fraction">${exact}</span>`:''}</span>`;
+};
 
 /* Данные: g — группа (0 фигуры, 1 тела, 2 углы), f — поля [ключ, подпись, флаги, пример], r — расчёт → [название, формула, значение, единица] */
 const D=[
@@ -97,7 +131,7 @@ const D=[
 {g:2,n:'Третий угол треугольника',f:[['a','Угол A, °'],['b','Угол B, °']],h:'Сумма углов любого треугольника — 180°. Внешний угол равен сумме двух внутренних, не смежных с ним.',r:v=>{const{a,b}=v,c=180-a-b;if(c<=0)throw Error('Сумма двух углов должна быть меньше 180°');const m=Math.max(a,b,c);return[['Угол C','C = 180° − A − B',c,'d'],['Внешний угол при C','A + B',a+b,'d'],['Вид треугольника','по наибольшему углу',Math.abs(m-90)<1e-9?'прямоугольный':m>90?'тупоугольный':'остроугольный',0]]}},
 {g:2,n:'Смежные и дополнительные',f:[['x','Угол α, °']],h:'Смежные углы в сумме дают 180°, дополнительные — 90°. Вертикальные углы (при пересечении прямых) равны.',r:v=>{if(v.x>=180)throw Error('Угол должен быть меньше 180°');return[['Смежный угол','180° − α',180-v.x,'d'],['Дополнительный до 90°','90° − α',v.x<90?90-v.x:'нет (угол ≥ 90°)','d'],['Вертикальный угол','равен α',v.x,'d']]}},
 {g:2,n:'Углы многоугольника',f:[['n','Число сторон n','',5]],h:'Сумма внутренних углов выпуклого многоугольника — (n − 2)·180°. У правильного многоугольника все углы равны.',r:v=>{const n=v.n;if(!Number.isInteger(n)||n<3)throw Error('Число сторон — целое число, не меньше 3');return[['Сумма внутренних углов','(n − 2)·180°',(n-2)*180,'d'],['Один угол правильного','(n − 2)·180° / n',(n-2)*180/n,'d'],['Внешний угол правильного','360° / n',360/n,'d'],['Число диагоналей','n(n − 3) / 2',n*(n-3)/2,0]]}},
-{g:2,n:'Синус, косинус, тангенс',f:[['x','Угол, °','n',30]],h:'В прямоугольном треугольнике: sin = противолежащий катет / гипотенуза, cos = прилежащий / гипотенуза, tg = противолежащий / прилежащий.',r:v=>{const s=sin(rad(v.x)),c=cos(rad(v.x));return[['Синус','sin α',s,0],['Косинус','cos α',c,0],['Тангенс','tg α = sin α / cos α',Math.abs(c)<1e-12?'не существует':s/c,0],['Котангенс','ctg α = cos α / sin α',Math.abs(s)<1e-12?'не существует':c/s,0]]}},
+{g:2,n:'Синус, косинус, тангенс',f:[['x','Угол, °','n',30]],h:'В прямоугольном треугольнике: sin = противолежащий катет / гипотенуза, cos = прилежащий / гипотенуза, tg = противолежащий / прилежащий. Для стандартных углов точное значение показано отдельной строкой под десятичным.',r:v=>{const s=sin(rad(v.x)),c=cos(rad(v.x));return[['Синус','sin α',trigPair(s,'s',v.x),0],['Косинус','cos α',trigPair(c,'c',v.x),0],['Тангенс','tg α = sin α / cos α',Math.abs(c)<1e-12?'не существует':trigPair(s/c,'t',v.x),0],['Котангенс','ctg α = cos α / sin α',Math.abs(s)<1e-12?'не существует':trigPair(c/s,'q',v.x),0]]}},
 {g:2,n:'Уклон (наклон)',f:[['h','Подъём h'],['l','Длина по горизонтали l']],h:'Уклон в процентах — это подъём на 100 единиц пути: 5% значит 5 см подъёма на 1 м. Угол находим через арктангенс.',r:v=>{const{h,l}=v;return[['Угол наклона','α = arctg(h / l)',deg(Math.atan2(h,l)),'d'],['Уклон в процентах','i = h / l · 100%',h/l*100,'p'],['Уклон в виде 1 : n','n = l / h','1 : '+fmt(l/h),0],['Длина по склону','c = √(h² + l²)',S(h*h+l*l),1]]}}
 ];
 
@@ -161,7 +195,9 @@ function step(k){
   if(ex&&op&&k[0]!='−'&&OP.includes(ex.slice(-1)))ex=ex.slice(0,-1);
   ex+=k
 }
-function draw(){const t=(ms||ex||'0').replace(/\./g,','),e=$('ex');$('hx').textContent=hx.replace(/\./g,',');e.textContent=t;e.className='big'+(ms?' bad':'');e.style.fontSize=t.length>14?'22px':'34px'}
+function draw(){const t=(ms||ex||'0').replace(/\./g,','),e=$('ex');$('hx').textContent=hx.replace(/\./g,',');e.className='big'+(ms?' bad':'');
+ if(!ms&&dn){const x=Number(ex),fraction=simpleFraction(x);if(fraction&&!/^[-−]?\d+$/.test(fraction)){e.innerHTML=`<span class="double"><span>${t}</span><span class="fraction">${fraction}</span></span>`}else e.textContent=t}else e.textContent=t;
+ e.style.fontSize=t.length>14?'22px':'34px'}
 function key(k){ms='';step(k);draw()}
 const cls=k=>k=='='?'eq':'÷×−+^√'.includes(k)||k=='x²'?'op':'C⌫()π'.includes(k)?'fn':'';
 $('pad').innerHTML=['C','(',')','⌫','√','x²','^','÷','7','8','9','×','4','5','6','−','1','2','3','+','π','0','.','='].map(k=>`<button data-k="${k}" class="${cls(k)}">${k=='.'?',':k}</button>`).join('');
