@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<!-- Сохрани как geometry.html и открой двойным кликом — работает без интернета -->
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Геометрия и калькулятор</title>
+<style>
+:root{color-scheme:light dark;--bg:#f3f6fb;--gr:#e3e9f4;--cd:#fff;--tx:#18203a;--mu:#62708c;--ac:#1f5fe0;--a2:#e4edff;--bd:#d6deee;--er:#c62828;--on:#fff}
+@media(prefers-color-scheme:dark){:root{--bg:#10141f;--gr:#182032;--cd:#1a2030;--tx:#e8ecf7;--mu:#9ba7c4;--ac:#7aa5ff;--a2:#242e4b;--bd:#2c3550;--er:#ff8a8a;--on:#0b1020}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;color:var(--tx);font:16px/1.45 system-ui,"Segoe UI",Roboto,Arial,sans-serif;background-color:var(--bg);background-image:linear-gradient(var(--gr) 1px,transparent 1px),linear-gradient(90deg,var(--gr) 1px,transparent 1px);background-size:24px 24px}
+.w{max-width:860px;margin:0 auto;padding:16px}
+h1{font-size:22px;margin:4px 0 14px}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus,select:focus{outline:2px solid var(--ac);outline-offset:2px}
+.tabs,.chips{display:flex;flex-wrap:wrap;gap:8px}
+.tab{flex:1;min-width:90px;padding:11px 8px;border:1px solid var(--bd);background:var(--cd);border-radius:10px;font-weight:600}
+.tab.on{background:var(--ac);border-color:var(--ac);color:var(--on)}
+.chips{margin:14px 0}
+.chip{padding:7px 13px;border:1px solid var(--bd);background:var(--cd);border-radius:20px;font-size:14px}
+.chip.on{background:var(--a2);border-color:var(--ac);color:var(--ac);font-weight:600}
+.card{background:var(--cd);border:1px solid var(--bd);border-radius:12px;padding:16px;margin-bottom:14px}
+.hd{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;font-size:18px}
+.hd label{font-size:14px;color:var(--mu)}
+select,input{font:inherit;color:var(--tx);background:var(--bg);border:1px solid var(--bd);border-radius:8px;padding:9px 11px}
+.fs{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
+.fs label{font-size:14px;color:var(--mu)}
+.fs input{display:block;width:100%;margin-top:4px;font-size:18px}
+#err{min-height:22px;margin:12px 0 2px;font-size:14px}
+.err{color:var(--er);font-weight:600}.mu{color:var(--mu)}
+.row{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:10px 0;border-top:1px solid var(--bd)}
+.row small{display:block;color:var(--mu);font:13px ui-monospace,Consolas,monospace}
+.val{font-size:18px;font-weight:700;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.hint{background:var(--a2);border-radius:8px;padding:10px 12px;font-size:14px;margin-top:12px}
+.cw{max-width:380px;margin:0 auto 14px}
+.disp{background:var(--bg);border-radius:10px;padding:12px 14px;text-align:right}
+.hx{min-height:22px;color:var(--mu);font-size:15px;word-break:break-all}
+.big{min-height:44px;font-size:34px;font-weight:700;word-break:break-all}
+.bad{color:var(--er)}
+.pad{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}
+.pad button{padding:15px 0;font-size:20px;border:1px solid var(--bd);background:var(--cd);border-radius:10px}
+.pad .op{background:var(--a2);color:var(--ac);font-weight:700}
+.pad .fn{color:var(--mu)}
+.pad .eq{background:var(--ac);border-color:var(--ac);color:var(--on);font-weight:700}
+</style>
+</head>
+<body>
+<div class="w">
+<h1>📐 Геометрия и калькулятор</h1>
+<div class="tabs" id="tabs"></div>
+<div id="tools">
+ <div class="chips" id="chips"></div>
+ <div class="card">
+  <div class="hd"><b id="ttl"></b><label>Единицы длины: <select id="U"><option value="">без единиц</option><option>мм</option><option>см</option><option>м</option></select></label></div>
+  <div class="fs" id="flds"></div>
+  <div id="err"></div>
+  <div id="res"></div>
+  <div class="hint" id="hint"></div>
+ </div>
+</div>
+<div id="cc" class="card cw" hidden>
+ <div class="disp"><div class="hx" id="hx"></div><div class="big" id="ex">0</div></div>
+ <div class="pad" id="pad"></div>
+ <div class="hint">Печатать можно с клавиатуры: цифры, + − * / ^ ( ). Enter — равно, Backspace — стереть, Esc — сбросить. Скобки, π и √ можно ставить вплотную: 2(3+4), 2π, √9.</div>
+</div>
+</div>
+<script>
+const $=id=>document.getElementById(id),P=Math.PI,S=Math.sqrt,sin=Math.sin,cos=Math.cos,tan=Math.tan,
+rad=x=>x*P/180,deg=x=>x*180/P,ac=x=>Math.acos(Math.max(-1,Math.min(1,x))),
+fmt=x=>(Math.round(x*1e6)/1e6+0).toLocaleString('ru-RU',{maximumFractionDigits:6}),
+dms=x=>{let a=Math.abs(x),d=Math.floor(a),m=Math.floor((a-d)*60),s=Math.round(((a-d)*60-m)*6000)/100;if(s>=60){s-=60;m++}if(m>=60){m-=60;d++}return(x<0?'−':'')+d+'° '+m+'′ '+String(s).replace('.',',')+'″'};
+
+/* Данные: g — группа (0 фигуры, 1 тела, 2 углы), f — поля [ключ, подпись, флаги, пример], r — расчёт → [название, формула, значение, единица] */
+const D=[
+{g:0,n:'Квадрат',f:[['a','Сторона a']],h:'У квадрата все стороны равны, а углы прямые (90°). Диагональ делит угол пополам.',r:v=>[['Площадь','S = a²',v.a**2,2],['Периметр','P = 4a',4*v.a,1],['Диагональ','d = a·√2',v.a*S(2),1]]},
+{g:0,n:'Прямоугольник',f:[['a','Сторона a'],['b','Сторона b']],h:'Противоположные стороны равны, все углы по 90°. Диагональ находят по теореме Пифагора.',r:v=>[['Площадь','S = a·b',v.a*v.b,2],['Периметр','P = 2(a + b)',2*(v.a+v.b),1],['Диагональ','d = √(a² + b²)',S(v.a**2+v.b**2),1]]},
+{g:0,n:'Параллелограмм',f:[['a','Сторона a'],['b','Сторона b'],['al','Угол α между ними, °']],h:'Противоположные стороны равны и параллельны. Сумма соседних углов — 180°.',r:v=>{const{a,b,al}=v;if(al>=180)throw Error('Угол α должен быть меньше 180°');const k=2*a*b*cos(rad(al));return[['Площадь','S = a·b·sin α',a*b*sin(rad(al)),2],['Периметр','P = 2(a + b)',2*(a+b),1],['Высота к стороне a','h = b·sin α',b*sin(rad(al)),1],['Диагональ d₁','d₁ = √(a² + b² + 2ab·cos α)',S(a*a+b*b+k),1],['Диагональ d₂','d₂ = √(a² + b² − 2ab·cos α)',S(Math.max(0,a*a+b*b-k)),1]]}},
+{g:0,n:'Ромб',f:[['a','Сторона a'],['al','Угол α, °']],h:'У ромба все стороны равны. Диагонали пересекаются под прямым углом и делят углы пополам.',r:v=>{const{a,al}=v;if(al>=180)throw Error('Угол α должен быть меньше 180°');return[['Площадь','S = a²·sin α',a*a*sin(rad(al)),2],['Периметр','P = 4a',4*a,1],['Диагональ d₁ (из угла α)','d₁ = 2a·cos(α/2)',2*a*cos(rad(al)/2),1],['Диагональ d₂','d₂ = 2a·sin(α/2)',2*a*sin(rad(al)/2),1]]}},
+{g:0,n:'Трапеция',f:[['a','Основание a'],['b','Основание b'],['h','Высота h']],h:'Основания — параллельные стороны. Высота — расстояние между ними под прямым углом.',r:v=>[['Площадь','S = (a + b)/2 · h',(v.a+v.b)/2*v.h,2],['Средняя линия','m = (a + b)/2',(v.a+v.b)/2,1]]},
+{g:0,n:'Треугольник (3 стороны)',f:[['a','Сторона a'],['b','Сторона b'],['c','Сторона c']],h:'Сумма любых двух сторон должна быть больше третьей. Площадь — по формуле Герона, углы — по теореме косинусов.',r:v=>{const{a,b,c}=v;if(a+b<=c||a+c<=b||b+c<=a)throw Error('Такого треугольника нет: сумма двух сторон должна быть больше третьей');const p=(a+b+c)/2,s=S(p*(p-a)*(p-b)*(p-c)),A=deg(ac((b*b+c*c-a*a)/(2*b*c))),B=deg(ac((a*a+c*c-b*b)/(2*a*c)));return[['Периметр','P = a + b + c',2*p,1],['Площадь','S = √(p(p−a)(p−b)(p−c)), p = P/2',s,2],['Угол A','cos A = (b² + c² − a²)/(2bc)',A,'d'],['Угол B','cos B = (a² + c² − b²)/(2ac)',B,'d'],['Угол C','C = 180° − A − B',180-A-B,'d'],['Радиус вписанной окружности','r = S/p',s/p,1],['Радиус описанной окружности','R = abc/(4S)',a*b*c/(4*s),1]]}},
+{g:0,n:'Треугольник (2 стороны + угол)',f:[['a','Сторона a'],['b','Сторона b'],['y','Угол γ между ними, °']],h:'Угол γ стоит между сторонами a и b. Третью сторону находим по теореме косинусов.',r:v=>{const{a,b,y}=v;if(y>=180)throw Error('Угол γ должен быть меньше 180°');const c=S(a*a+b*b-2*a*b*cos(rad(y)));return[['Третья сторона c','c = √(a² + b² − 2ab·cos γ)',c,1],['Площадь','S = ½·a·b·sin γ',a*b*sin(rad(y))/2,2],['Периметр','P = a + b + c',a+b+c,1],['Угол A (напротив a)','cos A = (b² + c² − a²)/(2bc)',deg(ac((b*b+c*c-a*a)/(2*b*c))),'d'],['Угол B (напротив b)','cos B = (a² + c² − b²)/(2ac)',deg(ac((a*a+c*c-b*b)/(2*a*c))),'d']]}},
+{g:0,n:'Прямоугольный треугольник',f:[['a','Катет a'],['b','Катет b']],h:'Теорема Пифагора: c² = a² + b². Проверка прямого угла: если стороны 3, 4 и 5 — угол между короткими сторонами прямой.',r:v=>{const{a,b}=v,c=S(a*a+b*b),A=deg(Math.atan2(a,b));return[['Гипотенуза','c = √(a² + b²)',c,1],['Угол α (напротив a)','tg α = a / b',A,'d'],['Угол β (напротив b)','β = 90° − α',90-A,'d'],['Площадь','S = a·b / 2',a*b/2,2],['Периметр','P = a + b + c',a+b+c,1],['Высота к гипотенузе','h = a·b / c',a*b/c,1],['Радиус вписанной окружности','r = (a + b − c) / 2',(a+b-c)/2,1],['Радиус описанной окружности','R = c / 2',c/2,1]]}},
+{g:0,n:'Круг',f:[['r','Радиус r']],h:'Диаметр — это два радиуса. Число π ≈ 3,14159.',r:v=>[['Диаметр','d = 2r',2*v.r,1],['Длина окружности','C = 2π·r',2*P*v.r,1],['Площадь','S = π·r²',P*v.r**2,2]]},
+{g:0,n:'Правильный многоугольник',f:[['n','Число сторон n','',5],['a','Сторона a']],h:'Все стороны и углы равны. n = 3 — треугольник, 4 — квадрат, 6 — шестиугольник.',r:v=>{const{n,a}=v;if(!Number.isInteger(n)||n<3)throw Error('Число сторон — целое число, не меньше 3');const t=P/n;return[['Периметр','P = n·a',n*a,1],['Площадь','S = n·a² / (4·tg(π/n))',n*a*a/(4*tan(t)),2],['Угол при вершине','α = (n − 2)·180° / n',(n-2)*180/n,'d'],['Радиус описанной окружности','R = a / (2·sin(π/n))',a/(2*sin(t)),1],['Радиус вписанной окружности (апофема)','r = a / (2·tg(π/n))',a/(2*tan(t)),1]]}},
+
+{g:1,n:'Куб',f:[['a','Ребро a']],h:'У куба 6 одинаковых граней-квадратов и 12 равных рёбер.',r:v=>[['Объём','V = a³',v.a**3,3],['Площадь поверхности','S = 6a²',6*v.a**2,2],['Диагональ куба','d = a·√3',v.a*S(3),1]]},
+{g:1,n:'Параллелепипед',f:[['a','Длина a'],['b','Ширина b'],['c','Высота c']],h:'«Коробка» с 6 прямоугольными гранями. Объём — площадь основания, умноженная на высоту.',r:v=>{const{a,b,c}=v;return[['Объём','V = a·b·c',a*b*c,3],['Площадь поверхности','S = 2(ab + bc + ac)',2*(a*b+b*c+a*c),2],['Диагональ','d = √(a² + b² + c²)',S(a*a+b*b+c*c),1]]}},
+{g:1,n:'Цилиндр',f:[['r','Радиус r'],['h','Высота h']],h:'Боковая поверхность — «развёрнутый» прямоугольник со сторонами 2πr и h.',r:v=>{const{r,h}=v;return[['Объём','V = π·r²·h',P*r*r*h,3],['Боковая поверхность','S бок = 2π·r·h',2*P*r*h,2],['Полная поверхность','S = 2π·r·(r + h)',2*P*r*(r+h),2]]}},
+{g:1,n:'Конус',f:[['r','Радиус основания r'],['h','Высота h']],h:'Образующая l — расстояние от вершины до края основания (по теореме Пифагора).',r:v=>{const{r,h}=v,l=S(r*r+h*h);return[['Образующая','l = √(r² + h²)',l,1],['Объём','V = π·r²·h / 3',P*r*r*h/3,3],['Боковая поверхность','S бок = π·r·l',P*r*l,2],['Полная поверхность','S = π·r·(r + l)',P*r*(r+l),2]]}},
+{g:1,n:'Шар',f:[['r','Радиус r']],h:'Объём шара — две трети объёма описанного цилиндра.',r:v=>[['Объём','V = 4/3 · π·r³',4/3*P*v.r**3,3],['Площадь поверхности','S = 4π·r²',4*P*v.r**2,2],['Диаметр','d = 2r',2*v.r,1]]},
+{g:1,n:'Пирамида (квадратная)',f:[['a','Сторона основания a'],['h','Высота h']],h:'Правильная пирамида: в основании квадрат, вершина над его центром. Апофема — высота боковой грани.',r:v=>{const{a,h}=v,s=S(h*h+a*a/4);return[['Апофема','s = √(h² + a²/4)',s,1],['Объём','V = a²·h / 3',a*a*h/3,3],['Боковая поверхность','S бок = 2·a·s',2*a*s,2],['Полная поверхность','S = a² + 2·a·s',a*a+2*a*s,2]]}},
+
+{g:2,n:'Градусы → радианы',f:[['x','Угол в градусах','n',90]],h:'180° = π радиан. Умножь градусы на π/180 — получишь радианы. 1° = 60′ (минут), 1′ = 60″ (секунд).',r:v=>[['Радианы','рад = ° · π / 180',rad(v.x),'r'],['В долях π','° / 180 · π',fmt(v.x/180)+'·π',0],['Грады (гоны)','гон = ° · 10 / 9',v.x*10/9,'g'],['Градусы, минуты, секунды','° ′ ″',dms(v.x),0]]},
+{g:2,n:'Радианы → градусы',f:[['x','Угол в радианах','n',1]],h:'Умножь радианы на 180/π — получишь градусы. π рад = 180°.',r:v=>[['Градусы','° = рад · 180 / π',deg(v.x),'d'],['Градусы, минуты, секунды','° ′ ″',dms(deg(v.x)),0]]},
+{g:2,n:'Третий угол треугольника',f:[['a','Угол A, °'],['b','Угол B, °']],h:'Сумма углов любого треугольника — 180°. Внешний угол равен сумме двух внутренних, не смежных с ним.',r:v=>{const{a,b}=v,c=180-a-b;if(c<=0)throw Error('Сумма двух углов должна быть меньше 180°');const m=Math.max(a,b,c);return[['Угол C','C = 180° − A − B',c,'d'],['Внешний угол при C','A + B',a+b,'d'],['Вид треугольника','по наибольшему углу',Math.abs(m-90)<1e-9?'прямоугольный':m>90?'тупоугольный':'остроугольный',0]]}},
+{g:2,n:'Смежные и дополнительные',f:[['x','Угол α, °']],h:'Смежные углы в сумме дают 180°, дополнительные — 90°. Вертикальные углы (при пересечении прямых) равны.',r:v=>{if(v.x>=180)throw Error('Угол должен быть меньше 180°');return[['Смежный угол','180° − α',180-v.x,'d'],['Дополнительный до 90°','90° − α',v.x<90?90-v.x:'нет (угол ≥ 90°)','d'],['Вертикальный угол','равен α',v.x,'d']]}},
+{g:2,n:'Углы многоугольника',f:[['n','Число сторон n','',5]],h:'Сумма внутренних углов выпуклого многоугольника — (n − 2)·180°. У правильного многоугольника все углы равны.',r:v=>{const n=v.n;if(!Number.isInteger(n)||n<3)throw Error('Число сторон — целое число, не меньше 3');return[['Сумма внутренних углов','(n − 2)·180°',(n-2)*180,'d'],['Один угол правильного','(n − 2)·180° / n',(n-2)*180/n,'d'],['Внешний угол правильного','360° / n',360/n,'d'],['Число диагоналей','n(n − 3) / 2',n*(n-3)/2,0]]}},
+{g:2,n:'Синус, косинус, тангенс',f:[['x','Угол, °','n',30]],h:'В прямоугольном треугольнике: sin = противолежащий катет / гипотенуза, cos = прилежащий / гипотенуза, tg = противолежащий / прилежащий.',r:v=>{const s=sin(rad(v.x)),c=cos(rad(v.x));return[['Синус','sin α',s,0],['Косинус','cos α',c,0],['Тангенс','tg α = sin α / cos α',Math.abs(c)<1e-12?'не существует':s/c,0],['Котангенс','ctg α = cos α / sin α',Math.abs(s)<1e-12?'не существует':c/s,0]]}},
+{g:2,n:'Уклон (наклон)',f:[['h','Подъём h'],['l','Длина по горизонтали l']],h:'Уклон в процентах — это подъём на 100 единиц пути: 5% значит 5 см подъёма на 1 м. Угол находим через арктангенс.',r:v=>{const{h,l}=v;return[['Угол наклона','α = arctg(h / l)',deg(Math.atan2(h,l)),'d'],['Уклон в процентах','i = h / l · 100%',h/l*100,'p'],['Уклон в виде 1 : n','n = l / h','1 : '+fmt(l/h),0],['Длина по склону','c = √(h² + l²)',S(h*h+l*l),1]]}}
+];
+
+const GN=['Фигуры','Тела','Углы','Калькулятор'],SF={d:'°',r:' рад',g:' гон',p:'%'},U=$('U');
+const suf=d=>d in SF?SF[d]:(!d||!U.value?'':U.value+(d>1?(d>2?'³':'²'):''));
+const smp=t=>{try{return t.r(Object.fromEntries(t.f.map(f=>[f[0],f[3]||1])))}catch(e){return[]}};
+let g=0,cur=0,ins=[];
+
+function show(){
+  $('tabs').innerHTML=GN.map((n,i)=>`<button class="tab${i==g?' on':''}" data-g="${i}">${n}</button>`).join('');
+  $('tools').hidden=g==3;$('cc').hidden=g!=3;
+  if(g==3)return;
+  const L=D.filter(t=>t.g==g),t=L[cur];
+  $('chips').innerHTML=L.map((x,i)=>`<button class="chip${i==cur?' on':''}" data-i="${i}">${x.n}</button>`).join('');
+  $('ttl').textContent=t.n;
+  $('hint').textContent='💡 '+t.h;
+  $('flds').innerHTML=t.f.map((f,i)=>`<label>${f[1]}<input id="i${i}" inputmode="decimal" autocomplete="off" placeholder="число"></label>`).join('');
+  ins=t.f.map((_,i)=>$('i'+i));ins.forEach(e=>e.oninput=run);ins[0].focus();run()
+}
+
+function run(){
+  const t=D.filter(x=>x.g==g)[cur],v={};let empty=false,err='',rows=null;
+  t.f.forEach((f,i)=>{
+    const s=ins[i].value.replace(/\s/g,'').replace(/,/g,'.');
+    if(!s){empty=true;return}
+    const x=Number(s),fl=f[2]||'';
+    if(!isFinite(x)){err=err||`«${f[1]}»: нужно ввести число`;return}
+    if(!fl.includes('n')&&x<=0)err=err||`«${f[1]}»: число должно быть больше нуля`;
+    v[f[0]]=x});
+  if(!err&&!empty)try{rows=t.r(v);if(rows.some(r=>typeof r[2]=='number'&&!isFinite(r[2])))throw Error('Не удалось посчитать — проверь числа')}catch(e){err=e.message;rows=null}
+  const d=rows||smp(t);
+  $('err').className=err?'err':'mu';
+  $('err').textContent=err||(empty?'Заполни все поля — результат появится сразу.':'');
+  $('res').innerHTML=d.map(r=>`<div class="row"><div>${r[0]}<small>${r[1]}</small></div><div class="val">${rows?(typeof r[2]=='string'?r[2]:fmt(r[2])+suf(r[3])):'—'}</div></div>`).join('')
+}
+
+$('tabs').onclick=e=>{const b=e.target.closest('button');if(b){g=+b.dataset.g;cur=0;show()}};
+$('chips').onclick=e=>{const b=e.target.closest('button');if(b){cur=+b.dataset.i;show()}};
+U.onchange=run;
+
+/* Обычный калькулятор: свой разбор выражений, без eval */
+function ev(s){
+  s=s.replace(/×/g,'*').replace(/÷/g,'/').replace(/−/g,'-');let p=0;const k=()=>s[p];
+  const E=()=>{let x=Tm();while(k()=='+'||k()=='-'){const o=s[p++],y=Tm();x=o=='+'?x+y:x-y}return x},
+  Tm=()=>{let x=Un();for(;;){const c=k();if(c=='*'||c=='/'){p++;const y=Un();x=c=='*'?x*y:x/y}else if(c=='('||c=='√'||c=='π')x*=Un();else return x}},
+  Un=()=>{const c=k();if(c=='-'||c=='+'){p++;const x=Un();return c=='-'?-x:x}return Pw()},
+  Pw=()=>{const x=Pr();if(k()=='^'){p++;return Math.pow(x,Un())}return x},
+  Pr=()=>{const c=k();if(c=='('){p++;const x=E();if(k()!=')')throw 0;p++;return x}if(c=='√'){p++;const x=Pr();if(x<0)throw 0;return S(x)}if(c=='π'){p++;return P}const m=/^(\d+\.?\d*|\.\d+)/.exec(s.slice(p));if(!m)throw 0;p+=m[0].length;return+m[0]};
+  const r=E();if(p<s.length)throw 0;return r
+}
+let ex='',hx='',dn=0,ms='';const OP='+−×÷^';
+function step(k){
+  if(k=='C'){ex=hx='';dn=0;return}
+  if(k=='⌫'){if(dn){ex=hx='';dn=0}else ex=ex.slice(0,-1);return}
+  if(k=='='){if(!ex)return;try{const r=ev(ex);if(!isFinite(r)){ms='Деление на ноль или слишком большое число';return}hx=ex+' =';const s=String(+r.toPrecision(12));if(s.includes('e')){ms=s;ex=''}else ex=s;dn=1}catch(e){ms='Проверь выражение'}return}
+  const op=OP.includes(k[0]);
+  if(!ex&&op&&k!='−')return;
+  if(dn&&!op){ex='';hx=''}
+  if(k=='.'&&ex.split(/[^0-9.]/).pop().includes('.'))return;
+  dn=0;
+  if(ex&&op&&k[0]!='−'&&OP.includes(ex.slice(-1)))ex=ex.slice(0,-1);
+  ex+=k
+}
+function draw(){const t=(ms||ex||'0').replace(/\./g,','),e=$('ex');$('hx').textContent=hx.replace(/\./g,',');e.textContent=t;e.className='big'+(ms?' bad':'');e.style.fontSize=t.length>14?'22px':'34px'}
+function key(k){ms='';step(k);draw()}
+const cls=k=>k=='='?'eq':'÷×−+^√'.includes(k)||k=='x²'?'op':'C⌫()π'.includes(k)?'fn':'';
+$('pad').innerHTML=['C','(',')','⌫','√','x²','^','÷','7','8','9','×','4','5','6','−','1','2','3','+','π','0','.','='].map(k=>`<button data-k="${k}" class="${cls(k)}">${k=='.'?',':k}</button>`).join('');
+$('pad').onclick=e=>{const b=e.target.closest('button');if(b){const k=b.dataset.k;key(k=='x²'?'^2':k)}};
+document.addEventListener('keydown',e=>{
+  if(g!=3||e.ctrlKey||e.metaKey||e.altKey)return;
+  let k=e.key;
+  if(k=='Enter'||k=='=')k='=';else if(k=='Backspace')k='⌫';else if(k=='Escape'||k=='Delete')k='C';
+  else if(k=='*')k='×';else if(k=='/')k='÷';else if(k=='-')k='−';else if(k==',')k='.';
+  else if(!/^[0-9.+()^]$/.test(k))return;
+  e.preventDefault();key(k)
+});
+show();
+</script>
+</body>
+</html>
